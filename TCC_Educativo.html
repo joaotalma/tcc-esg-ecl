@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TCC FEA-USP · ESG Social × Risco de Crédito nos Grandes Bancos Brasileiros</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root {
+    --azul: #1a365d;
+    --azul-m: #2b6cb0;
+    --azul-c: #ebf4ff;
+    --verde: #276749;
+    --verde-c: #f0fff4;
+    --vermelho: #c53030;
+    --vermelho-c: #fff5f5;
+    --amarelo: #744210;
+    --amarelo-c: #fffbeb;
+    --cinza: #718096;
+    --cinza-c: #f7fafc;
+    --borda: #e2e8f0;
+    --texto: #2d3748;
+    --texto-leve: #4a5568;
+    --sombra: 0 1px 3px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.06);
+    --raio: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; color: var(--texto); background: #fff; line-height: 1.65; }
+
+  /* ── NAV ── */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(255,255,255,.95); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--borda);
+    padding: .7rem 2rem; display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap;
+  }
+  nav .logo { font-weight: 700; color: var(--azul); font-size: .95rem; white-space: nowrap; }
+  nav a { color: var(--cinza); text-decoration: none; font-size: .85rem; transition: color .2s; white-space: nowrap; }
+  nav a:hover { color: var(--azul-m); }
+
+  /* ── HERO ── */
+  .hero {
+    background: linear-gradient(135deg, var(--azul) 0%, #2c5282 60%, #2b6cb0 100%);
+    color: #fff; padding: 5rem 2rem 4rem; text-align: center;
+  }
+  .hero .badge {
+    display: inline-block; background: rgba(255,255,255,.15);
+    border: 1px solid rgba(255,255,255,.3);
+    padding: .3rem .8rem; border-radius: 999px; font-size: .8rem;
+    letter-spacing: .05em; margin-bottom: 1.2rem;
+  }
+  .hero h1 { font-size: clamp(1.5rem, 4vw, 2.6rem); font-weight: 800; line-height: 1.2; max-width: 780px; margin: 0 auto 1rem; }
+  .hero p { font-size: 1.05rem; color: rgba(255,255,255,.85); max-width: 620px; margin: 0 auto 2rem; }
+  .hero-stats { display: flex; justify-content: center; gap: 2.5rem; flex-wrap: wrap; margin-top: 2.5rem; }
+  .hero-stat { text-align: center; }
+  .hero-stat .num { font-size: 2.4rem; font-weight: 800; display: block; }
+  .hero-stat .label { font-size: .8rem; color: rgba(255,255,255,.7); letter-spacing: .05em; }
+
+  /* ── SEÇÕES ── */
+  section { padding: 4rem 2rem; max-width: 1100px; margin: 0 auto; }
+  .section-full { max-width: 100%; padding: 4rem 0; }
+  .section-full > * { max-width: 1100px; margin-left: auto; margin-right: auto; padding-left: 2rem; padding-right: 2rem; }
+
+  h2 { font-size: 1.7rem; font-weight: 800; color: var(--azul); margin-bottom: .4rem; }
+  .subtitulo { color: var(--cinza); font-size: 1rem; margin-bottom: 2.5rem; }
+  h3 { font-size: 1.15rem; font-weight: 700; color: var(--azul); margin-bottom: .6rem; }
+
+  /* ── CARDS GRID ── */
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.2rem; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.2rem; }
+  .grid-5 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; }
+
+  .card {
+    background: #fff; border: 1px solid var(--borda); border-radius: var(--raio);
+    padding: 1.4rem; box-shadow: var(--sombra); transition: transform .2s, box-shadow .2s;
+  }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(0,0,0,.1); }
+  .card .icon { font-size: 1.8rem; margin-bottom: .6rem; }
+  .card .card-title { font-weight: 700; font-size: 1rem; color: var(--azul); margin-bottom: .4rem; }
+  .card p { font-size: .9rem; color: var(--texto-leve); }
+
+  .card-azul { background: var(--azul-c); border-color: #bee3f8; }
+  .card-verde { background: var(--verde-c); border-color: #9ae6b4; }
+  .card-vermelho { background: var(--vermelho-c); border-color: #fed7d7; }
+
+  /* ── BANCO CARD ── */
+  .banco-card {
+    background: #fff; border: 1px solid var(--borda); border-radius: var(--raio);
+    padding: 1.2rem; box-shadow: var(--sombra); text-align: center;
+    position: relative; overflow: hidden;
+  }
+  .banco-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+  }
+  .banco-card.itau::before { background: #f59e0b; }
+  .banco-card.bradesco::before { background: #ef4444; }
+  .banco-card.santander::before { background: #dc2626; }
+  .banco-card.caixa::before { background: #2563eb; }
+  .banco-card.nubank::before { background: #7c3aed; }
+  .banco-card .banco-nome { font-weight: 800; font-size: 1rem; color: var(--azul); margin-bottom: .3rem; }
+  .banco-card .banco-tipo { font-size: .75rem; color: var(--cinza); margin-bottom .8rem; }
+  .banco-card .banco-stat { margin-top: .7rem; }
+  .banco-card .banco-num { font-size: 1.4rem; font-weight: 800; color: var(--azul-m); }
+  .banco-card .banco-label { font-size: .72rem; color: var(--cinza); }
+
+  /* ── INSIGHTS (ACHADOS) ── */
+  .achado {
+    display: flex; gap: 1rem; align-items: flex-start;
+    background: #fff; border: 1px solid var(--borda); border-left: 4px solid;
+    border-radius: var(--raio); padding: 1.2rem; box-shadow: var(--sombra);
+    margin-bottom: 1rem;
+  }
+  .achado.positivo { border-left-color: var(--azul-m); }
+  .achado.negativo { border-left-color: var(--vermelho); }
+  .achado.neutro   { border-left-color: var(--cinza); }
+  .achado.destaque { border-left-color: var(--verde); }
+  .achado .rho {
+    min-width: 70px; text-align: center; font-size: 1.5rem; font-weight: 800;
+    line-height: 1; padding-top: .1rem;
+  }
+  .achado.positivo .rho { color: var(--azul-m); }
+  .achado.negativo .rho { color: var(--vermelho); }
+  .achado.neutro .rho   { color: var(--cinza); }
+  .achado .achado-titulo { font-weight: 700; font-size: .95rem; color: var(--texto); margin-bottom: .3rem; }
+  .achado .achado-texto  { font-size: .88rem; color: var(--texto-leve); }
+  .sig { display: inline-block; font-size: .7rem; background: var(--verde); color: #fff; padding: .1rem .4rem; border-radius: 4px; margin-left: .4rem; vertical-align: middle; }
+  .nsig { display: inline-block; font-size: .7rem; background: var(--cinza); color: #fff; padding: .1rem .4rem; border-radius: 4px; margin-left: .4rem; vertical-align: middle; }
+
+  /* ── HEATMAP ── */
+  .heatmap-wrap { overflow-x: auto; }
+  table.heatmap { border-collapse: separate; border-spacing: 3px; font-size: .8rem; }
+  table.heatmap th { font-weight: 600; color: var(--texto-leve); padding: .3rem .5rem; text-align: center; white-space: nowrap; }
+  table.heatmap td {
+    width: 72px; height: 52px; text-align: center; border-radius: 6px;
+    font-weight: 700; font-size: .82rem; cursor: default;
+    transition: transform .15s;
+  }
+  table.heatmap td:hover { transform: scale(1.08); z-index: 1; position: relative; }
+  table.heatmap .row-label { font-weight: 600; color: var(--texto-leve); text-align: right; padding-right: .8rem; white-space: nowrap; font-size: .82rem; }
+
+  /* ── PILARES TRATADO ── */
+  .pilares { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+  .pilar {
+    background: linear-gradient(135deg, var(--azul) 0%, #2c5282 100%);
+    color: #fff; border-radius: var(--raio); padding: 1.4rem;
+    box-shadow: var(--sombra);
+  }
+  .pilar .pilar-num { font-size: 2.5rem; font-weight: 800; opacity: .25; line-height: 1; }
+  .pilar .pilar-titulo { font-weight: 700; font-size: 1rem; margin-bottom: .5rem; }
+  .pilar .pilar-texto { font-size: .85rem; color: rgba(255,255,255,.8); }
+
+  /* ── LIMITAÇÃO BOX ── */
+  .aviso {
+    background: var(--amarelo-c); border: 1px solid #f6e05e; border-radius: var(--raio);
+    padding: 1rem 1.2rem; font-size: .88rem; color: var(--amarelo);
+    display: flex; gap: .6rem; align-items: flex-start;
+  }
+
+  /* ── TIMELINE ── */
+  .timeline { position: relative; padding-left: 2rem; }
+  .timeline::before { content: ''; position: absolute; left: .5rem; top: 0; bottom: 0; width: 2px; background: var(--borda); }
+  .tl-item { position: relative; margin-bottom: 1.2rem; }
+  .tl-item::before {
+    content: ''; position: absolute; left: -1.85rem; top: .35rem;
+    width: 10px; height: 10px; background: var(--azul-m); border-radius: 50%;
+    border: 2px solid #fff; box-shadow: 0 0 0 2px var(--azul-m);
+  }
+  .tl-ano { font-size: .75rem; font-weight: 700; color: var(--azul-m); letter-spacing: .05em; }
+  .tl-texto { font-size: .9rem; color: var(--texto-leve); }
+
+  /* ── CHART WRAPPER ── */
+  .chart-box { background: #fff; border: 1px solid var(--borda); border-radius: var(--raio); padding: 1.4rem; box-shadow: var(--sombra); }
+  .chart-box canvas { width: 100% !important; }
+  .chart-titulo { font-weight: 700; font-size: .95rem; color: var(--azul); margin-bottom: .2rem; }
+  .chart-nota { font-size: .78rem; color: var(--cinza); margin-bottom: 1rem; }
+
+  /* ── BADGES ── */
+  .badge-tag { display: inline-block; padding: .2rem .6rem; border-radius: 999px; font-size: .75rem; font-weight: 600; }
+  .tag-azul { background: var(--azul-c); color: var(--azul-m); }
+  .tag-verde { background: var(--verde-c); color: var(--verde); }
+  .tag-cinza { background: var(--cinza-c); color: var(--cinza); }
+
+  /* ── SEPARADOR ── */
+  .sep { border: none; border-top: 1px solid var(--borda); margin: 0; }
+  .bg-cinza { background: var(--cinza-c); }
+
+  /* ── FÓRMULA ── */
+  .formula {
+    background: var(--azul); color: #fff; border-radius: var(--raio);
+    padding: 1rem 1.4rem; font-family: monospace; font-size: .92rem;
+    margin: .8rem 0; line-height: 1.8;
+  }
+  .formula .comment { color: #90cdf4; font-size: .8rem; }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--azul); color: rgba(255,255,255,.7);
+    text-align: center; padding: 2.5rem 2rem; font-size: .85rem;
+  }
+  footer strong { color: #fff; }
+
+  /* ── RESPONSIVO ── */
+  @media (max-width: 640px) {
+    nav { gap: .8rem; }
+    .hero h1 { font-size: 1.5rem; }
+    .hero-stats { gap: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══ NAV ══ -->
+<nav>
+  <span class="logo">📊 TCC FEA-USP · 2026</span>
+  <a href="#problema">O Problema</a>
+  <a href="#conceitos">Conceitos</a>
+  <a href="#bancos">Os Bancos</a>
+  <a href="#dados">Dados</a>
+  <a href="#achados">Achados</a>
+  <a href="#tratado">Proposta</a>
+  <a href="#conclusao">Conclusão</a>
+</nav>
+
+<!-- ══ HERO ══ -->
+<div class="hero">
+  <div class="badge">TCC · FEA-USP · João Talma Jenovesi</div>
+  <h1>O Pilar Social do ESG e o Risco de Crédito dos Grandes Bancos Brasileiros</h1>
+  <p>Bancos com clientes mais satisfeitos provisionam menos para crédito? Exploramos 6 anos de dados de 5 grandes bancos para descobrir.</p>
+  <div class="hero-stats">
+    <div class="hero-stat"><span class="num">5</span><span class="label">BANCOS ANALISADOS</span></div>
+    <div class="hero-stat"><span class="num">6</span><span class="label">ANOS (2020–2025)</span></div>
+    <div class="hero-stat"><span class="num">30</span><span class="label">OBSERVAÇÕES</span></div>
+    <div class="hero-stat"><span class="num">7</span><span class="label">VARIÁVEIS</span></div>
+  </div>
+</div>
+
+<!-- ══ O PROBLEMA ══ -->
+<section id="problema">
+  <h2>🤔 Qual era a pergunta?</h2>
+  <p class="subtitulo">A intuição por trás da pesquisa</p>
+
+  <div class="grid-2">
+    <div class="card card-azul">
+      <div class="icon">🏦</div>
+      <div class="card-title">Bancos provisionam para perdas de crédito</div>
+      <p>Todo banco precisa separar dinheiro antecipadamente para cobrir empréstimos que podem não ser pagos. Isso se chama <strong>ECL</strong> (Perda de Crédito Esperada). Quanto maior a ECL, mais risco o banco está assumindo.</p>
+    </div>
+    <div class="card card-verde">
+      <div class="icon">📣</div>
+      <div class="card-title">Clientes insatisfeitos reclamam mais — e pagam menos?</div>
+      <p>O pilar Social do ESG mede como os bancos tratam seus clientes: quantas reclamações recebem, como as resolvem, qual a nota de satisfação. Será que bancos com <strong>pior relação com clientes</strong> têm também <strong>mais risco de crédito</strong>?</p>
+    </div>
+  </div>
+
+  <div style="margin-top:2rem; padding: 1.4rem; background: var(--azul-c); border-radius: var(--raio); border-left: 4px solid var(--azul-m);">
+    <strong style="color:var(--azul);">A hipótese central da pesquisa:</strong>
+    <p style="margin-top:.5rem; color: var(--texto-leve);">Bancos com desempenho social pior (mais reclamações, pior resolução) apresentariam maior inadimplência e, portanto, maiores provisões de crédito — conectando o pilar Social do ESG ao risco financeiro.</p>
+  </div>
+
+  <div style="margin-top:2rem;">
+    <h3>📅 Por que 2020–2025?</h3>
+    <div class="timeline" style="margin-top:1.2rem">
+      <div class="tl-item">
+        <div class="tl-ano">2020</div>
+        <div class="tl-texto">Pandemia de COVID-19: inadimplência dispara, bancos reforçam provisões. SELIC cai para mínima histórica de 2%.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-ano">2021–2022</div>
+        <div class="tl-texto">Recuperação, mas inflação sobe. SELIC sobe de 2% para 13,75%. Crédito mais caro → mais inadimplência.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-ano">2022–2023</div>
+        <div class="tl-texto">Pico de inadimplência: NPL 90+ atinge máximos em todos os grandes bancos. "Crise das Americanas" agrava o ambiente.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-ano">2025</div>
+        <div class="tl-texto">Primeira vigência plena da <strong>Resolução CMN 4.966/2021</strong> — nova norma contábil que obriga todos os bancos a calcular provisões pelo modelo de perda esperada (IFRS 9). Mudança histórica no setor.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="sep">
+
+<!-- ══ CONCEITOS ══ -->
+<section id="conceitos">
+  <h2>📚 Conceitos-chave</h2>
+  <p class="subtitulo">O que você precisa saber para entender os resultados</p>
+
+  <div class="grid-3" style="margin-bottom:1.5rem">
+
+    <div class="card">
+      <div class="icon">🔮</div>
+      <div class="card-title">ECL — Perda de Crédito Esperada</div>
+      <p>Quanto o banco espera perder nos empréstimos que concedeu. É calculada <em>antes</em> do calote acontecer, com base em probabilidade de inadimplência, exposição e recuperação esperada.</p>
+      <div style="margin-top:.8rem; display:flex; gap:.4rem; flex-wrap:wrap">
+        <span class="badge-tag tag-azul">Prospectivo</span>
+        <span class="badge-tag tag-azul">Preventivo</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="icon">⏰</div>
+      <div class="card-title">NPL — Inadimplência Realizada</div>
+      <p>Carteira com parcelas <strong>atrasadas há mais de 90 dias</strong>. É o calote que já aconteceu — o passado, não o futuro. ECL ≠ NPL: ECL é previsão; NPL é fato.</p>
+      <div style="margin-top:.8rem; display:flex; gap:.4rem; flex-wrap:wrap">
+        <span class="badge-tag tag-cinza">Retroativo</span>
+        <span class="badge-tag tag-cinza">Observado</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="icon">📐</div>
+      <div class="card-title">Res. CMN 4.966/2021</div>
+      <p>Norma do Banco Central que modernizou o cálculo de provisões. Antes, os bancos usavam ratings AA–H (norma de 1999). A partir de 2025, todos calculam pelo modelo internacional <strong>IFRS 9</strong>, com três estágios de risco.</p>
+      <div style="margin-top:.8rem; display:flex; gap:.4rem; flex-wrap:wrap">
+        <span class="badge-tag tag-verde">Vigente em 2025</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="icon">😊</div>
+      <div class="card-title">ISS — Índice Social de Satisfação</div>
+      <p>Nossa medida de satisfação dos clientes, calculada a partir dos dados do <strong>Consumidor.gov.br</strong>. Combina taxa de resolução, tempo de resposta, nota dada pelo cliente e taxa de respostas.</p>
+      <div class="formula" style="margin-top:.8rem; font-size:.75rem; padding:.7rem 1rem">
+        ISS = Resolução×0,35 + Resposta×0,20 + Nota×0,25 + Tempo×0,20
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="icon">📋</div>
+      <div class="card-title">ISR — Índice Social de Reclamações</div>
+      <p>Nossa medida de reclamações formais ao <strong>Banco Central</strong>. Quanto menor o ISR, mais reclamações procedentes o banco recebeu por milhão de clientes.</p>
+      <div class="formula" style="margin-top:.8rem; font-size:.75rem; padding:.7rem 1rem">
+        ISR = 100 × (1 − índice_norm) <br><span class="comment"># 100 = menos reclamações (melhor)</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="icon">📊</div>
+      <div class="card-title">ROAE — Rentabilidade sobre Patrimônio</div>
+      <p>Quanto o banco ganha em relação ao capital dos acionistas. Banco com ROAE de 20% significa que para cada R$ 100 investido pelos sócios, R$ 20 foram de lucro no ano.</p>
+      <div style="margin-top:.8rem; display:flex; gap:.4rem; flex-wrap:wrap">
+        <span class="badge-tag tag-azul">Controle financeiro</span>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="aviso">
+    <span style="font-size:1.2rem">⚠️</span>
+    <div><strong>Atenção:</strong> Os estágios S1/S2/S3 do IFRS 9 (migração de carteiras entre risco baixo, elevado e perda incorrida) são mecanismos <em>conceituais</em> — não conseguimos medi-los empiricamente a partir dos dados públicos disponíveis. A análise usa ECL/Carteira como proxy.</div>
+  </div>
+</section>
+
+<hr class="sep">
+
+<!-- ══ OS 5 BANCOS ══ -->
+<section id="bancos">
+  <h2>🏛️ Os 5 Bancos Analisados</h2>
+  <p class="subtitulo">Uma amostra que cobre o espectro: do tradicional ao 100% digital</p>
+
+  <div class="grid-5">
+    <div class="banco-card itau">
+      <div class="banco-nome">Itaú Unibanco</div>
+      <div class="banco-tipo">Privado · Tradicional</div>
+      <div class="banco-stat">
+        <div class="banco-num">R$ 3,1 tri</div>
+        <div class="banco-label">Ativos em 2025</div>
+      </div>
+      <div class="banco-stat" style="margin-top:.5rem">
+        <div class="banco-num">23,4%</div>
+        <div class="banco-label">ROAE 2025</div>
+      </div>
+    </div>
+    <div class="banco-card bradesco">
+      <div class="banco-nome">Bradesco</div>
+      <div class="banco-tipo">Privado · Tradicional</div>
+      <div class="banco-stat">
+        <div class="banco-num">R$ 2,4 tri</div>
+        <div class="banco-label">Ativos em 2025</div>
+      </div>
+      <div class="banco-stat" style="margin-top:.5rem">
+        <div class="banco-num">14,3%</div>
+        <div class="banco-label">ROAE 2025</div>
+      </div>
+    </div>
+    <div class="banco-card santander">
+      <div class="banco-nome">Santander BR</div>
+      <div class="banco-tipo">Privado · Internacional</div>
+      <div class="banco-stat">
+        <div class="banco-num">R$ 1,3 tri</div>
+        <div class="banco-label">Ativos em 2025</div>
+      </div>
+      <div class="banco-stat" style="margin-top:.5rem">
+        <div class="banco-num">17,6%</div>
+        <div class="banco-label">ROAE 2025</div>
+      </div>
+    </div>
+    <div class="banco-card caixa">
+      <div class="banco-nome">Caixa Econômica</div>
+      <div class="banco-tipo">Público Federal</div>
+      <div class="banco-stat">
+        <div class="banco-num">R$ 2,2 tri</div>
+        <div class="banco-label">Ativos em 2025</div>
+      </div>
+      <div class="banco-stat" style="margin-top:.5rem">
+        <div class="banco-num">10,7%</div>
+        <div class="banco-label">ROAE 2025</div>
+      </div>
+    </div>
+    <div class="banco-card nubank">
+      <div class="banco-nome">Nubank</div>
+      <div class="banco-tipo">Digital · Finttech</div>
+      <div class="banco-stat">
+        <div class="banco-num">R$ 438 bi</div>
+        <div class="banco-label">Ativos em 2025</div>
+      </div>
+      <div class="banco-stat" style="margin-top:.5rem">
+        <div class="banco-num">9,4%</div>
+        <div class="banco-label">ROAE 2025</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card card-azul" style="margin-top:1.5rem">
+    <div class="card-title">💡 Por que esses 5?</div>
+    <p>Juntos, Itaú, Bradesco, Santander, Caixa e Nubank representam mais de <strong>70% do sistema bancário brasileiro</strong>. A amostra inclui bancos públicos e privados, nacionais e estrangeiros, tradicionais e digitais — garantindo diversidade para a análise. O período 2020–2025 gera <strong>N = 30 observações banco-ano</strong>.</p>
+  </div>
+</section>
+
+<hr class="sep">
+
+<!-- ══ DADOS: GRÁFICOS INTERATIVOS ══ -->
+<div class="bg-cinza" style="padding: 4rem 0;" id="dados">
+  <div style="max-width:1100px; margin:0 auto; padding:0 2rem">
+    <h2>📈 Os Dados — Explore os Gráficos</h2>
+    <p class="subtitulo">Clique nas legendas para mostrar/ocultar bancos</p>
+
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); gap:1.2rem; margin-top:.5rem">
+
+      <!-- G1: ECL/Carteira -->
+      <div class="chart-box">
+        <div class="chart-titulo">ECL / Carteira de Crédito (%)</div>
+        <div class="chart-nota">Quanto o banco provisiona para cada R$ 100 emprestado · 2020–2025</div>
+        <canvas id="gECL" height="280"></canvas>
+        <div class="aviso" style="margin-top:1rem; font-size:.78rem">
+          ⚠️ Linha tracejada (2024→2025): transição de norma contábil (BrGAAP→IFRS 9). Comparação entre anos exige cautela.
+        </div>
+      </div>
+
+      <!-- G2: ROAE -->
+      <div class="chart-box">
+        <div class="chart-titulo">ROAE — Rentabilidade sobre Patrimônio (%)</div>
+        <div class="chart-nota">Lucro como % do capital dos acionistas · 2020–2025</div>
+        <canvas id="gROAE" height="280"></canvas>
+        <div style="font-size:.78rem; color:var(--cinza); margin-top:.5rem">Nubank saiu de prejuízo (−20%) em 2020 para lucro crescente. Bradesco sofreu queda acentuada em 2022–2023.</div>
+      </div>
+
+      <!-- G3: NPL -->
+      <div class="chart-box">
+        <div class="chart-titulo">NPL 90+ — Inadimplência (%)</div>
+        <div class="chart-nota">Parcelas atrasadas há mais de 90 dias / total da carteira</div>
+        <canvas id="gNPL" height="280"></canvas>
+        <div style="font-size:.78rem; color:var(--cinza); margin-top:.5rem">Pico de inadimplência em 2022–2023 visível em todos os bancos. Nubank mantém NPL estruturalmente alto (crédito ao consumo).</div>
+      </div>
+
+      <!-- G4: ISS -->
+      <div class="chart-box">
+        <div class="chart-titulo">ISS — Satisfação do Consumidor (0–100)</div>
+        <div class="chart-nota">100 = máxima satisfação · Fonte: Consumidor.gov.br</div>
+        <canvas id="gISS" height="280"></canvas>
+        <div style="font-size:.78rem; color:var(--cinza); margin-top:.5rem">Nubank liderava em satisfação até 2022–2023; tendência de convergência. Queda geral em 2025 reflete crescimento de clientes com expectativas crescentes.</div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<hr class="sep">
+
+<!-- ══ ACHADOS / CORRELAÇÕES ══ -->
+<section id="achados">
+  <h2>🔍 O que Encontramos</h2>
+  <p class="subtitulo">Associações estatísticas entre as variáveis — ρ de Spearman (N=27–30 banco-ano)</p>
+
+  <div class="aviso" style="margin-bottom:1.5rem">
+    ⚠️ <strong>Correlação ≠ Causalidade.</strong> As associações abaixo descrevem padrões nos dados. Com N=30 e apenas 5 bancos (dependência intra-banco), não é possível inferir causas — apenas identificar relações para futuras investigações.
+  </div>
+
+  <h3 style="margin-bottom:1rem">Achados principais</h3>
+
+  <div class="achado positivo">
+    <div class="rho">+0,63</div>
+    <div>
+      <div class="achado-titulo">ECL e inadimplência andam juntos <span class="sig">✓ p&lt;0,001</span></div>
+      <div class="achado-texto">Bancos com mais inadimplência (NPL alto) também provisionam mais (ECL alta). Faz sentido: a inadimplência passada informa o risco futuro. Essa é a associação mais forte do estudo.</div>
+    </div>
+  </div>
+
+  <div class="achado negativo">
+    <div class="rho">−0,58</div>
+    <div>
+      <div class="achado-titulo">Menor resolução de reclamações → maior inadimplência <span class="sig">✓ p=0,001</span></div>
+      <div class="achado-texto">Bancos que resolvem menos as reclamações dos clientes têm mais inadimplência. Isso sugere que a qualidade do atendimento pós-contratual pode refletir (ou antecipar) problemas na carteira de crédito.</div>
+    </div>
+  </div>
+
+  <div class="achado neutro">
+    <div class="rho">+0,12</div>
+    <div>
+      <div class="achado-titulo">ISS e ECL: associação quase zero <span class="nsig">✗ p=0,54</span></div>
+      <div class="achado-texto">O índice de satisfação composto <em>não</em> se associa significativamente com as provisões de crédito. A hipótese central da pesquisa não foi confirmada para o ISS no período analisado.</div>
+    </div>
+  </div>
+
+  <div class="achado negativo">
+    <div class="rho">−0,81</div>
+    <div>
+      <div class="achado-titulo">SELIC sobe → desemprego cai (e vice-versa) <span class="sig">✓ p&lt;0,001</span></div>
+      <div class="achado-texto">A forte correlação negativa entre SELIC e desemprego é um sinal do ciclo econômico: quando a SELIC está alta, a atividade econômica desacelera — mas no período 2020–2025, o desemprego caiu mesmo com SELIC elevada, refletindo a recuperação pós-pandemia.</div>
+    </div>
+  </div>
+
+  <div class="achado destaque">
+    <div class="rho">−0,58</div>
+    <div>
+      <div class="achado-titulo">Reclamações × ISS: coerência interna dos índices <span class="sig">✓ p=0,001</span></div>
+      <div class="achado-texto">Bancos com mais reclamações têm menor satisfação — esperado, e confirma que os índices ISR e ISS capturam dimensões consistentes do relacionamento banco–cliente.</div>
+    </div>
+  </div>
+
+  <!-- HEATMAP TABELA -->
+  <h3 style="margin-top:2rem; margin-bottom:.8rem">Mapa completo de correlações (ρ de Spearman)</h3>
+  <div class="chart-box">
+    <div class="chart-nota">* p &lt; 0,05 · Células mais azuis = associação positiva forte · Mais vermelhas = negativa forte · Cinza/branco = fraca</div>
+    <div class="heatmap-wrap">
+      <table class="heatmap" id="tblHeatmap">
+        <thead id="hmHead"></thead>
+        <tbody id="hmBody"></tbody>
+      </table>
+    </div>
+    <div style="display:flex; gap:1rem; align-items:center; margin-top:1rem; font-size:.78rem; color:var(--cinza)">
+      <div style="display:flex; align-items:center; gap:.4rem">
+        <div style="width:14px;height:14px;border-radius:3px;background:#2166ac"></div> Positivo forte
+      </div>
+      <div style="display:flex; align-items:center; gap:.4rem">
+        <div style="width:14px;height:14px;border-radius:3px;background:#f7f7f7;border:1px solid #ccc"></div> Neutro
+      </div>
+      <div style="display:flex; align-items:center; gap:.4rem">
+        <div style="width:14px;height:14px;border-radius:3px;background:#b2182b"></div> Negativo forte
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="sep">
+
+<!-- ══ PROPOSTA ══ -->
+<section id="tratado">
+  <h2>💡 A Proposta: Tratado de Reabilitação Sustentável</h2>
+  <p class="subtitulo">Uma contribuição aplicada: como usar as descobertas para propor uma política de crédito mais justa</p>
+
+  <div class="card card-azul" style="margin-bottom:1.5rem">
+    <div class="card-title">O que é o Tratado?</div>
+    <p>Uma proposta de política de crédito responsável para devedores em dificuldade (Stage 3). Em vez de apenas cobrar ou dar baixa no crédito, os bancos poderiam seguir 4 pilares para reabilitar o devedor — reduzindo perdas e melhorando a relação com o cliente ao mesmo tempo.</p>
+  </div>
+
+  <div class="pilares">
+    <div class="pilar">
+      <div class="pilar-num">1</div>
+      <div class="pilar-titulo">Gatilho de Elegibilidade</div>
+      <div class="pilar-texto">Critérios objetivos para identificar devedores com real capacidade de recuperação — separando choque temporário de insolvência estrutural.</div>
+    </div>
+    <div class="pilar">
+      <div class="pilar-num">2</div>
+      <div class="pilar-titulo">Fórmula de Renegociação</div>
+      <div class="pilar-texto">Termos ajustados à capacidade real de pagamento, reconhecendo os juros sobre o valor bruto (conforme a norma 4.966) mas prevendo alívio temporário durante a recuperação.</div>
+    </div>
+    <div class="pilar">
+      <div class="pilar-num">3</div>
+      <div class="pilar-titulo">Acompanhamento Pós-Venda</div>
+      <div class="pilar-texto">Monitoramento ativo da carteira renegociada, com gatilhos de alerta precoce — conectando o atendimento ao cliente (ESG Social) com a gestão de risco de crédito.</div>
+    </div>
+    <div class="pilar">
+      <div class="pilar-num">4</div>
+      <div class="pilar-titulo">Meta de Migração de Estágio</div>
+      <div class="pilar-texto">O objetivo institucional é migrar o devedor de Stage 3 (perda incorrida) de volta a Stage 2 e Stage 1 — liberando provisões e reativando receita de juros (que a norma 4.966 suspende no Stage 3).</div>
+    </div>
+  </div>
+
+  <div class="aviso" style="margin-top:1.5rem">
+    ⚠️ <strong>Limitação:</strong> O Tratado é uma proposta conceitual baseada nos achados. O risco moral (devedores que simulam dificuldade para obter renegociação) é reconhecido no estudo e precisa de mecanismos de governança adicionais.
+  </div>
+</section>
+
+<hr class="sep">
+
+<!-- ══ CONCLUSÃO ══ -->
+<section id="conclusao">
+  <h2>✅ O que concluímos</h2>
+  <p class="subtitulo">Síntese dos achados para o público geral</p>
+
+  <div class="grid-2">
+    <div class="card card-verde">
+      <div class="icon">✅</div>
+      <div class="card-title">O que se confirma</div>
+      <ul style="font-size:.9rem; color:var(--texto-leve); padding-left:1.2rem; line-height:2">
+        <li>Inadimplência e provisões andam juntos (esperado)</li>
+        <li>Pior resolução de reclamações → mais inadimplência</li>
+        <li>A norma 4.966/2021 representa avanço em transparência</li>
+        <li>Nubank é outlier estrutural (modelo de negócio diferente)</li>
+        <li>2025 é um "primeiro retrato" sob IFRS 9, não uma avaliação definitiva</li>
+      </ul>
+    </div>
+    <div class="card card-vermelho">
+      <div class="icon">❌</div>
+      <div class="card-title">O que não se confirma</div>
+      <ul style="font-size:.9rem; color:var(--texto-leve); padding-left:1.2rem; line-height:2">
+        <li>ISS (satisfação composta) não prevê ECL neste período</li>
+        <li>Não é possível medir migração de estágios com dados públicos</li>
+        <li>Nenhuma relação pode ser declarada <em>causal</em> com N=30</li>
+        <li>A Res. 4.966 e IFRS 9 <em>não são equivalentes</em> — a norma brasileira tem particularidades importantes (juros brutos + stop accrual no Stage 3)</li>
+      </ul>
+    </div>
+  </div>
+
+  <div style="margin-top:1.5rem; padding:1.4rem; background:linear-gradient(135deg, var(--azul) 0%, #2c5282 100%); border-radius:var(--raio); color:#fff">
+    <div style="font-weight:700; font-size:1.05rem; margin-bottom:.5rem">🎓 Contribuição para a literatura</div>
+    <p style="color:rgba(255,255,255,.85); font-size:.9rem">Este é um dos primeiros estudos no Brasil a cruzar <strong>ESG Social</strong> (via indicadores BACEN/Consumidor.gov.br) com <strong>ECL sob a Res. 4.966</strong>, usando dados do ciclo completo 2020–2025. A ausência de significância estatística para o ISS é, em si, um achado relevante — e abre caminho para estudos com painéis maiores, dados trimestrais e controles adicionais.</p>
+  </div>
+</section>
+
+<!-- ══ FOOTER ══ -->
+<footer>
+  <strong>O Pilar Social do ESG × ECL sob a Resolução CMN 4.966/2021</strong><br>
+  <span>Trabalho de Conclusão de Curso · FEA-USP · João Talma Jenovesi · 2026</span><br><br>
+  <span>5 bancos · 2020–2025 · N=30 banco-ano · Dados validados contra fontes primárias</span><br>
+  <span style="font-size:.78rem; margin-top:.5rem; display:block; opacity:.6">Associações descritas são ρ de Spearman — associação ≠ causalidade</span>
+</footer>
+
+<script>
+// ─── DADOS (100% validados contra fontes primárias) ─────────────────────────
+const anos = [2020, 2021, 2022, 2023, 2024, 2025];
+const COR = {
+  itau:  '#f59e0b',
+  brad:  '#ef4444',
+  sant:  '#dc2626',
+  nu:    '#7c3aed',
+  caixa: '#2563eb'
+};
+
+const ecl = {
+  itau:  [3.47, 1.80, 2.74, 3.07, 2.43, 2.26],
+  brad:  [3.75, 1.85, 3.62, 4.51, 3.02, 3.05],
+  sant:  [4.30, 4.31, 6.53, 7.16, 5.29, 5.42],
+  nu:    [7.34, 8.97,12.02,14.34,15.55,14.92],
+  caixa: [null, null, null, 2.08, 0.84, 1.16]
+};
+const roe = {
+  itau:  [14.28,19.29,20.32,20.95,22.17,23.40],
+  brad:  [13.5, 17.8, 13.4,  9.4, 11.9, 14.3],
+  sant:  [21.07,21.15,16.29,12.34,17.62,17.56],
+  nu:    [-20.38,-2.72,-6.38,6.39,7.86,9.43],
+  caixa: [16.19,19.32,9.62,5.94,13.93,10.66]
+};
+const npl = {
+  itau:  [2.29, 2.47, 2.94, 2.83, 2.35, 1.89],
+  brad:  [2.20, 2.80, 4.31, 5.20, 3.99, 4.10],
+  sant:  [2.05, 2.66, 3.06, 3.08, 3.19, 3.68],
+  nu:    [3.70, 3.10, 5.20, 6.10, 7.00, 6.60],
+  caixa: [null, 1.97, 2.22, 2.31, 2.01, 3.21]
+};
+const iss = {
+  itau:  [63.46,61.86,60.56,65.40,54.70,41.24],
+  brad:  [44.76,40.07,39.42,39.65,45.39,37.21],
+  sant:  [60.76,54.45,44.14,52.79,40.72,45.86],
+  nu:    [64.99,64.24,67.39,57.78,61.82,51.18],
+  caixa: [61.50,60.66,68.03,69.58,59.52,50.81]
+};
+
+function mkDataset(label, dados, color, dashed) {
+  return {
+    label,
+    data: dados,
+    borderColor: color,
+    backgroundColor: color + '20',
+    pointBackgroundColor: color,
+    borderWidth: 2,
+    borderDash: dashed ? [5,4] : [],
+    tension: 0.3,
+    spanGaps: true,
+    pointRadius: 4,
+    pointHoverRadius: 6
+  };
+}
+
+const commonOpts = {
+  responsive: true,
+  interaction: { mode: 'index', intersect: false },
+  plugins: {
+    legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+  },
+  scales: {
+    x: { grid: { color: '#f0f0f0' } },
+    y: { grid: { color: '#f0f0f0' } }
+  }
+};
+
+// G1: ECL
+new Chart(document.getElementById('gECL'), {
+  type: 'line',
+  data: {
+    labels: anos,
+    datasets: [
+      mkDataset('Itaú',    ecl.itau,  COR.itau),
+      mkDataset('Bradesco',ecl.brad,  COR.brad),
+      mkDataset('Santander',ecl.sant, COR.sant),
+      mkDataset('Nubank',  ecl.nu,    COR.nu),
+      mkDataset('Caixa',   ecl.caixa, COR.caixa)
+    ]
+  },
+  options: { ...commonOpts, scales: { ...commonOpts.scales, y: { ...commonOpts.scales.y, title: { display: true, text: 'ECL / Carteira (%)' } } } }
+});
+
+// G2: ROAE
+new Chart(document.getElementById('gROAE'), {
+  type: 'line',
+  data: {
+    labels: anos,
+    datasets: [
+      mkDataset('Itaú',    roe.itau,  COR.itau),
+      mkDataset('Bradesco',roe.brad,  COR.brad),
+      mkDataset('Santander',roe.sant, COR.sant),
+      mkDataset('Nubank',  roe.nu,    COR.nu),
+      mkDataset('Caixa',   roe.caixa, COR.caixa)
+    ]
+  },
+  options: { ...commonOpts, scales: { ...commonOpts.scales, y: { ...commonOpts.scales.y, title: { display: true, text: 'ROAE (%)' } } } }
+});
+
+// G3: NPL
+new Chart(document.getElementById('gNPL'), {
+  type: 'line',
+  data: {
+    labels: anos,
+    datasets: [
+      mkDataset('Itaú',    npl.itau,  COR.itau),
+      mkDataset('Bradesco',npl.brad,  COR.brad),
+      mkDataset('Santander',npl.sant, COR.sant),
+      mkDataset('Nubank',  npl.nu,    COR.nu),
+      mkDataset('Caixa',   npl.caixa, COR.caixa)
+    ]
+  },
+  options: { ...commonOpts, scales: { ...commonOpts.scales, y: { ...commonOpts.scales.y, title: { display: true, text: 'NPL 90+ (%)' } } } }
+});
+
+// G4: ISS
+new Chart(document.getElementById('gISS'), {
+  type: 'line',
+  data: {
+    labels: anos,
+    datasets: [
+      mkDataset('Itaú',    iss.itau,  COR.itau),
+      mkDataset('Bradesco',iss.brad,  COR.brad),
+      mkDataset('Santander',iss.sant, COR.sant),
+      mkDataset('Nubank',  iss.nu,    COR.nu),
+      mkDataset('Caixa',   iss.caixa, COR.caixa)
+    ]
+  },
+  options: { ...commonOpts, scales: { ...commonOpts.scales, y: { ...commonOpts.scales.y, title: { display: true, text: 'ISS (0–100)' }, min: 0, max: 100 } } }
+});
+
+// ─── HEATMAP ────────────────────────────────────────────────────────────────
+const labels = ["ECL/Cart","NPL 90+","Recl/Mi","ISS","Resolut.","SELIC","Desemprego"];
+const corr = [
+  [1.000, 0.630,-0.397, 0.122,-0.317, 0.006, 0.074],
+  [0.630, 1.000,-0.340,-0.220,-0.583, 0.383,-0.351],
+  [-0.397,-0.340, 1.000,-0.576,-0.174,-0.073,-0.160],
+  [0.122,-0.220,-0.576, 1.000, 0.710,-0.301, 0.374],
+  [-0.317,-0.583,-0.174, 0.710, 1.000,-0.583, 0.610],
+  [0.006, 0.383,-0.073,-0.301,-0.583, 1.000,-0.812],
+  [0.074,-0.351,-0.160, 0.374, 0.610,-0.812, 1.000]
+];
+const pval = [
+  [0.000,0.0004,0.0401,0.5440,0.1066,0.9780,0.7122],
+  [0.0004,0.000,0.0710,0.2521,0.0009,0.0405,0.0620],
+  [0.0401,0.0710,0.000,0.0009,0.3585,0.7003,0.3979],
+  [0.5440,0.2521,0.0009,0.000,0.0000,0.1060,0.0417],
+  [0.1066,0.0009,0.3585,0.0000,0.000,0.0007,0.0003],
+  [0.9780,0.0405,0.7003,0.1060,0.0007,0.000,0.0000],
+  [0.7122,0.0620,0.3979,0.0417,0.0003,0.0000,0.000]
+];
+
+function rhoToColor(v) {
+  // −1 → #b2182b, 0 → #f7f7f7, +1 → #2166ac
+  if (v === 1) return '#e0ecf8';
+  const neg = [[0,'#b2182b'],[0.25,'#ef8a62'],[0.5,'#fddbc7']];
+  const pos = [[0,'#d1e5f0'],[0.5,'#67a9cf'],[1,'#2166ac']];
+  if (v < 0) {
+    const t = (v + 1);          // 0→1 as v goes −1→0
+    if (t < 0.5) return '#b2182b';
+    if (t < 0.75) return '#ef8a62';
+    return '#fddbc7';
+  } else {
+    if (v < 0.3) return '#f7f7f7';
+    if (v < 0.6) return '#67a9cf';
+    return '#2166ac';
+  }
+}
+function rhoToText(v) {
+  if (v >= 0.6) return '#fff';
+  if (v <= -0.4) return '#fff';
+  return '#2d3748';
+}
+
+const head = document.getElementById('hmHead');
+const body = document.getElementById('hmBody');
+// header row
+let hRow = '<tr><th></th>';
+labels.forEach(l => hRow += `<th>${l}</th>`);
+hRow += '</tr>';
+head.innerHTML = hRow;
+
+// data rows
+labels.forEach((row, i) => {
+  let tr = `<tr><td class="row-label">${row}</td>`;
+  labels.forEach((col, j) => {
+    const v = corr[i][j];
+    const sig = (pval[i][j] < 0.05 && i !== j) ? '*' : '';
+    const bg = rhoToColor(v);
+    const tc = rhoToText(v);
+    const title = `${row} × ${col}: ρ=${v.toFixed(3)}, p=${pval[i][j].toFixed(4)}`;
+    tr += `<td style="background:${bg};color:${tc}" title="${title}">${v.toFixed(2)}${sig}</td>`;
+  });
+  tr += '</tr>';
+  body.innerHTML += tr;
+});
+</script>
+</body>
+</html>
